@@ -1,0 +1,160 @@
+/* ============================================
+ * pinyin.css — 拼音拼装面板样式（与游戏主界面同一套暖色木质风）
+ * ============================================ */
+.py-modal {
+  position: absolute; inset: 0; z-index: 60;
+  background: rgba(30, 15, 0, .58);
+  display: flex; align-items: center; justify-content: center;
+  padding: 8px;
+}
+.py-modal.out { animation: pyOut .12s forwards; }
+@keyframes pyOut { to { opacity: 0; } }
+
+.py-box {
+  width: 792px; max-width: 99%;
+  background: linear-gradient(180deg, #fffdf5, #ffeccd);
+  border: 4px solid #e65100; border-radius: 20px;
+  padding: 12px 16px 10px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .42);
+  animation: qin .22s;
+  font-family: inherit;
+}
+.py-box.win { border-color: #2e7d32; box-shadow: 0 0 0 5px rgba(165, 214, 167, .85), 0 14px 34px rgba(0, 0, 0, .35); }
+.py-box.shake { animation: pyShake .3s; }
+@keyframes pyShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+
+.py-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.py-title { font-size: 19px; font-weight: 800; color: #b23c00; }
+.py-title b { font-size: 30px; color: #c62828; margin: 0 3px; vertical-align: -3px; }
+.py-goal { font-size: 15px; color: #6d4c41; font-weight: 600; }
+.py-tools { display: flex; gap: 8px; align-items: center; }
+.py-say {
+  font-size: 15px; padding: 6px 12px; border-radius: 10px;
+  border: 2px solid #8d6e63; background: #fff; cursor: pointer; color: #4e342e;
+}
+.py-say:hover { background: #fff3e0; }
+.py-x {
+  width: 32px; height: 32px; border-radius: 50%; border: 2px solid #8d6e63;
+  background: #fff; font-size: 15px; cursor: pointer; color: #4e342e;
+}
+
+/* 四个空位 */
+.py-slots { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 9px 0 7px; }
+.py-slot {
+  min-width: 74px; height: 54px; padding: 0 8px;
+  border: 3px dashed #bcaaa4; border-radius: 12px; background: #fffdf8;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.py-slot i { font-style: normal; font-size: 11px; color: #8d6e63; line-height: 1.4; }
+.py-slot b { font-size: 23px; color: #3e2723; line-height: 1.1; }
+.py-slot.ok { border-style: solid; border-color: #2e7d32; background: #e8f5e9; }
+.py-slot.ok b { color: #1b5e20; }
+.py-op { font-size: 19px; color: #8d6e63; font-weight: 800; }
+.py-result {
+  min-width: 108px; height: 54px; border-radius: 12px; padding: 0 10px;
+  background: #fff3e0; border: 3px solid #ffb74d;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; font-weight: 800; color: #e65100;
+}
+.py-result.full { background: #e8f5e9; border-color: #66bb6a; color: #1b5e20; }
+.py-result.ok { background: #2e7d32; border-color: #1b5e20; color: #fff; }
+
+/* 卡片行 */
+.py-rows { display: flex; flex-direction: column; gap: 5px; }
+.py-row { display: flex; align-items: flex-start; gap: 8px; }
+.py-lab { flex: 0 0 38px; font-size: 13px; font-weight: 800; color: #795548; padding-top: 10px; }
+.py-cards { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; }
+.py-card {
+  min-width: 40px; height: 40px; padding: 0 8px;
+  font-size: 20px; font-weight: 700; line-height: 1;
+  border-radius: 10px; border: 2px solid #a1887f;
+  background: #fff; color: #3e2723; cursor: pointer;
+  transition: transform .08s, background .12s;
+}
+.py-card:hover { background: #fff3e0; transform: translateY(-2px); }
+.py-card.none { font-size: 14px; color: #8d6e63; background: #f6f1ea; }
+.py-card.ok { background: #c8e6c9; border-color: #2e7d32; color: #1b5e20; cursor: default; transform: none; }
+.py-card.bad { background: #ffcdd2; border-color: #c62828; color: #b71c1c; animation: pyShake .3s; }
+.py-card.hot { box-shadow: 0 0 0 4px #ffd54f; animation: pyPulse .85s infinite; }
+@keyframes pyPulse { 0%, 100% { box-shadow: 0 0 0 3px #ffd54f; } 50% { box-shadow: 0 0 0 8px #ffe082; } }
+.py-card .tm { display: block; font-size: 19px; line-height: 1.05; }
+.py-card .tn { display: block; font-size: 10px; color: #795548; line-height: 1.2; }
+
+/* 底部提示 */
+.py-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.py-hint {
+  flex: 1; font-size: 15px; color: #5d4037; background: #fff8e1;
+  border-radius: 9px; padding: 6px 10px; line-height: 1.35;
+}
+.py-hint.on { background: #e3f2fd; color: #0d47a1; font-weight: 600; }
+.py-hint b { font-size: 17px; color: #c62828; }
+.py-cancel {
+  font-size: 15px; padding: 7px 14px; border-radius: 10px; cursor: pointer;
+  border: 2px solid #a1887f; background: #fff; color: #5d4037;
+}
+.py-cancel:hover { background: #f5efe8; }
+
+/* 科目联动：拼音模式禁用双人对战按钮 */
+#cfg-mode button.disabled, #cfg-mode button:disabled {
+  opacity: .4; cursor: not-allowed; filter: grayscale(.6);
+}
+.py-slot b .tm { font-size: 26px; line-height: 1; }
+
+/* 配置页压缩行距：新增「拼音玩法」说明后，保证 800px 高度下一屏放下 */
+#screen-config .panel { padding: 22px 34px; max-height: 96vh; }
+#screen-config .panel h2 { margin-bottom: 10px; }
+#screen-config .cfg-row { margin: 10px 0; }
+#screen-config .cfg-row > label { margin-bottom: 6px; }
+#screen-config .btn-row { margin-top: 16px; }
+#screen-config .mbtn.big { font-size: 24px; padding: 12px 38px; }
+
+/* ================= 主界面倒计时 ================= */
+.topbar .cd-box {
+  display: flex; align-items: baseline; gap: 9px;
+  padding: 2px 16px 2px 13px; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,.26));
+  border: 2px solid rgba(255,224,178,.55);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.14);
+  transition: background .3s, border-color .3s;
+}
+.cd-box .cd-ico { font-size: 20px; line-height: 1; }
+.cd-box .cd-lab { font-size: 14px; opacity: .85; }
+.cd-box .cd-time {
+  font-size: 32px; line-height: 1.05; letter-spacing: 1px;
+  font-variant-numeric: tabular-nums; color: #ffe082;
+  text-shadow: 0 2px 0 rgba(0,0,0,.35);
+}
+.cd-box.cd-warn { border-color: #ffb74d; background: linear-gradient(180deg, rgba(255,152,0,.52), rgba(255,111,0,.28)); }
+.cd-box.cd-warn .cd-time { color: #fff3e0; }
+.cd-box.cd-danger {
+  border-color: #ff5252;
+  background: linear-gradient(180deg, rgba(244,67,54,.66), rgba(183,28,28,.4));
+  animation: cdPulse .9s ease-in-out infinite;
+}
+.cd-box.cd-danger .cd-time { color: #fff; }
+@keyframes cdPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,82,82,.5); }
+  50%      { transform: scale(1.06); box-shadow: 0 0 14px 4px rgba(255,82,82,.35); }
+}
+
+.timebar {
+  height: 8px; margin: -2px 0 8px; border-radius: 6px; overflow: hidden;
+  background: rgba(0,0,0,.3); border: 1px solid rgba(0,0,0,.25);
+}
+.timefill {
+  height: 100%; width: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, #8bc34a, #cddc39);
+  transition: width .18s linear, background .3s;
+}
+.timebar.tb-danger .timefill { background: linear-gradient(90deg, #ff5252, #ff8a65); }
+
+/* 暂停（含拼读面板打开）时倒计时冻结，视觉上做灰化提示 */
+.cd-box.cd-paused { opacity: .62; filter: grayscale(.35); }
+.cd-box.cd-paused .cd-lab { color: #ffcc80; }
+/* 暂停态：隐藏时钟图标，只留「已暂停 m:ss」，避免小屏挤压 */
+.cd-box.cd-paused .cd-ico { display: none; }
