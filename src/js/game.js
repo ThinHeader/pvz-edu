@@ -224,7 +224,7 @@ class EduGame {
     top.append(this.cdBox, this.killEl);
     if (this.o.level) {
       this.levelProgressEl = el('span', 'tb-item level-progress', '📖 0/' + this.o.level.count);
-      this.levelProgressEl.title = this.o.level.name + '：拼对本关全部生字即可过关';
+      this.levelProgressEl.title = this.o.level.name + '：所有字都要拼对，拼错的字会重新考，无欠账才过关';
       top.appendChild(this.levelProgressEl);
       const back = el('button', 'tb-btn', '🗺 地图');
       back.onclick = () => {
@@ -455,15 +455,33 @@ class EduGame {
         if (this.recentChars.length > 12) this.recentChars.shift();
         try { StatStore.record({ kp: '拼音拼读', subject: 'pinyin' }, ok, (performance.now() - startT) / 1000, this.o.mode); } catch (e) { /* 统计失败不影响游戏 */ }
         try { onDone(ok, stat); } catch (e) { console.error('拼读后续处理异常', e); }
-        if (ok && this.o.level && target) {
+        if (!this.o.level || !target) return;
+        if (ok) {
           this.levelDone.add(target.h);
           this.levelPending = null;
           this._updateLevelProgress();
-          if (this.levelDone.size >= this.o.level.count) {
+          // 错字规则：全部字都拼对过、且队列中没有欠账错字，才算过关
+          if (this.levelDone.size >= this.o.level.count && this.levelQueue.length === 0) {
             this._recordLevel(true);
             this._flash('🎉 本关生字全部拼对，闯关成功！');
             setTimeout(() => { if (!this.over) this._end(true); }, 450);
           }
+        } else {
+          // 拼错（选错过卡片）：记入错字库，该字重新排队，稍后再次出题
+          if (stat.tries > 1 && stat.wrong) {
+            try {
+              ErrCharStore.record(target, {
+                levelName: this.o.level.name, grade: this.o.grade,
+                pos: stat.wrong.pos, wrongVal: stat.wrong.wrongVal,
+              });
+            } catch (e) { console.warn('错字记录失败（不影响游戏）', e); }
+            this._flash('🔤 「' + target.h + '」拼错了，已记入错字库，稍后重新考你');
+          } else {
+            this._flash('「' + target.h + '」还没拼对，稍后会重新考你');
+          }
+          this.levelQueue.push(target);
+          this.levelPending = null;
+          this._updateLevelProgress();
         }
       },
     });
@@ -471,12 +489,14 @@ class EduGame {
 
   _updateLevelProgress() {
     if (!this.levelProgressEl || !this.o.level) return;
-    this.levelProgressEl.textContent = '📖 ' + this.levelDone.size + '/' + this.o.level.count;
-    this.levelProgressEl.classList.toggle('level-complete', this.levelDone.size >= this.o.level.count);
+    const pending = this.levelQueue ? this.levelQueue.length : 0;
+    this.levelProgressEl.textContent = '📖 ' + this.levelDone.size + '/' + this.o.level.count
+      + (pending ? '（待重考' + pending + '）' : '');
+    this.levelProgressEl.classList.toggle('level-complete', this.levelDone.size >= this.o.level.count && pending === 0);
   }
 
   _recordLevel(win) {
-    if (!this.o.level || this.levelRecorded) return;
+    if (!this.o.level || this.levelRecorded || this.o.level.isErrLevel) return;
     this.levelRecorded = true;
     try {
       LevelStore.record(this.o.level, {
@@ -1139,6 +1159,7 @@ class EduGame {
         id: this.o.level.id, grade: this.o.level.grade, index: this.o.level.index,
         name: this.o.level.name, count: this.o.level.count,
         cleared: this.levelDone ? this.levelDone.size : 0,
+        isErrLevel: this.o.level.isErrLevel === true,
       };
     }
     if (this.o.mode === 'battle') {

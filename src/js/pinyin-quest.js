@@ -5,6 +5,9 @@
  *       声母 / 介母 / 韵母 / 声调。每选一项立刻校验，
  *       选错不算数（卡片变红、抖动、提示），
  *       四项全部选对才允许种下植物。
+ * 错字规则：任意一项选错即判定该字"输错"，面板延迟关闭，
+ *       错误详情（错在哪个位置、错选了什么）随 onDone 回传，
+ *       由调用方记入错字库并安排该字重新出题。
  * 依赖：pinyin-core.js（PinyinBank / displayPy / TONE_MARK）
  * ============================================ */
 'use strict';
@@ -331,7 +334,12 @@ const PinyinQuest = {
       if (!ok) this._cancelSpeech();
       modal.classList.add('out');
       setTimeout(() => modal.remove(), 120);
-      o.onDone(ok, { tries: state.wrongTotal + 1, firstTry: state.wrongTotal === 0, char: target.h, py: target.py });
+      o.onDone(ok, { tries: state.wrongTotal + 1, firstTry: state.wrongTotal === 0, char: target.h, py: target.py, wrong: state.wrongDetail || null });
+    };
+
+    /** 拼错关闭：保留错误详情回传，供调用方记错字并安排重考 */
+    const wrongClose = () => {
+      close(false);
     };
 
     const success = () => {
@@ -370,10 +378,13 @@ const PinyinQuest = {
         SFX.wrong();
         if (!state.firstWrong) {
           state.firstWrong = true;
-          hint.innerHTML = '还不对哦，再听一遍读音，仔细挑一挑';
+          hint.innerHTML = '拼错了，这个字稍后会重新考你，注意听读音再选';
           hint.classList.add('on');
         }
         if (state.wrong[k] >= 2) showHint(k);
+        // 错字规则：任意一项选错即判定该字输错，记录详情并延迟关闭面板
+        state.wrongDetail = state.wrongDetail || { pos: k, wrongVal: v };
+        setTimeout(wrongClose, 900);
       }
     };
 

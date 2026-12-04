@@ -19,6 +19,7 @@
           <button class="mbtn big" data-nav="map">🗺️ 闯关地图</button>
           <button class="mbtn" data-nav="config">🎮 自由练习</button>
           <button class="mbtn" data-nav="bank">📚 题库管理</button>
+          <button class="mbtn" data-nav="errbank">🔤 错字库</button>
           <button class="mbtn" data-nav="stats">📊 学习统计</button>
           <button class="mbtn" data-nav="help">❓ 操作说明</button>
           <button class="mbtn" data-audio-settings>🔊 声音设置</button>
@@ -90,6 +91,20 @@
           <label class="file-btn">📥 导入存档文件<input type="file" id="save-file" accept=".json" hidden></label>
         </div>
         <p class="cfg-hint save-tip">过关会自动保存；手动存档位可保留三个时间点。导出 JSON 后可复制到另一台电脑，再用「导入存档文件」读取。</p>
+      </div>
+    </div>
+
+    <!-- ============ 错字库 ============ -->
+    <div class="screen hidden" id="screen-errbank">
+      <div class="panel wide">
+        <div class="map-head">
+          <button class="mbtn tiny ghost" data-nav="menu">返回</button>
+          <h2>🔤 错字库</h2>
+          <span class="map-total" id="errbank-status"></span>
+        </div>
+        <p class="cfg-hint">拼读时选错卡片，这个字就会记入错字库并重新出题，全部拼对才能过关。未清账错字满 <b id="errbank-threshold">20</b> 个可挑战错字关，全部拼对后清账。</p>
+        <div class="btn-row" id="errbank-actions"></div>
+        <div id="errbank-body"></div>
       </div>
     </div>
 
@@ -240,6 +255,8 @@
             <li>每选一项<b>立刻校验</b>：选对变绿并占住空位，选错卡片变红抖动、不算数，<b>四项全对才种得下植物</b></li>
             <li>没有介母的两拼音节，介母一栏选「无」；j q x 遇 ü 时两点省略，面板会给出提示</li>
             <li>同一个字连错 2 次，正确卡片会闪动提示，不卡关</li>
+            <li>🔤 <b>错字重考</b>：任意一项选错，这个字就记入错字库并稍后重新出题；本关所有字都拼对、且没有欠账错字，才算过关</li>
+            <li>错字累计满 20 个会开启<b>错字关</b>，全部拼对即可清账；错字详情（关卡、次数、怎么错的）可在首页「🔤 错字库」回顾</li>
             <li>难度跟年级走：1-2 年级只考常用两拼，3 年级放开全部两拼，4 年级以上出现带介母的三拼音节</li>
           </ul>
           <h3>🎮 单人生存模式</h3>
@@ -323,6 +340,7 @@
   <script src="js/banks.js"></script>
   <script src="js/wordlists.js"></script>
   <script src="js/questions.js"></script>
+  <script src="js/errstore.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/game.js"></script>
   <script src="js/pinyin-core.js"></script>

@@ -186,6 +186,15 @@ b { color: #d35400; }
   .map-runner { font-size: 34px; }
 }
 
+/* ---------- 错字库 ---------- */
+.err-table .err-char { font-size: 22px; font-weight: bold; color: #c62828; }
+.err-table .err-how { font-size: 13px; color: #b71c1c; }
+.err-table tr.err-row-done { opacity: .55; }
+.err-detail summary { cursor: pointer; font-size: 13px; color: #1565c0; }
+.err-detail-body { margin-top: 4px; max-height: 180px; overflow-y: auto; background: #fff8e1; border-radius: 6px; padding: 6px 8px; }
+.err-log-item { font-size: 12px; color: #6d4c41; padding: 2px 0; border-bottom: 1px dashed #e0e0e0; }
+.err-log-item:last-child { border-bottom: none; }
+
 /* ---------- 游戏画面 ---------- */
 #game-root { position: fixed; inset: 0; overflow: hidden; }
 .game-scale { position: absolute; transform-origin: top left; }

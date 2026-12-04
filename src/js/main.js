@@ -17,6 +17,7 @@ $$('[data-nav]').forEach(b => b.onclick = () => {
   show(b.dataset.nav);
   if (b.dataset.nav === 'stats') renderStats();
   if (b.dataset.nav === 'bank') renderBankInfo();
+  if (b.dataset.nav === 'errbank') renderErrBank();
   if (b.dataset.nav === 'map') renderWorldMap();
   if (b.dataset.nav === 'save') renderSavePanel();
 });
@@ -189,17 +190,29 @@ function showResult(rep) {
 
   let levelNext = null;
   if (rep.level) {
-    html += `<p class="cfg-hint">本关拼对 <b>${rep.level.cleared}/${rep.level.count}</b> 字 · 过关情况已登记到「题库管理 → 关卡情况」。</p>`;
-    levelNext = LevelMap.level(rep.level.grade, rep.level.index + 1);
+    if (rep.level.isErrLevel) {
+      html += `<p class="cfg-hint">${rep.win ? '🎉 错字关通过，本批 ' + rep.level.count + ' 个错字已清账！' : '本批错字仍未清账，可以再挑战。'}错字记录可在「🔤 错字库」中回顾。</p>`;
+    } else {
+      html += `<p class="cfg-hint">本关拼对 <b>${rep.level.cleared}/${rep.level.count}</b> 字 · 过关情况已登记到「题库管理 → 关卡情况」。</p>`;
+      levelNext = LevelMap.level(rep.level.grade, rep.level.index + 1);
+    }
   }
   html += `<div class="btn-row">
-    <button class="mbtn big" id="btn-again">🔄 ${rep.level ? '再玩本关' : '再来一局'}</button>
+    <button class="mbtn big" id="btn-again">🔄 ${rep.level ? (rep.level.isErrLevel ? '再挑战错字关' : '再玩本关') : '再来一局'}</button>
     ${levelNext ? '<button class="mbtn" id="btn-next">➡️ 下一关</button>' : ''}
-    <button class="mbtn ghost" id="btn-home">${rep.level ? '🗺️ 返回关卡地图' : '🏠 返回主页'}</button>
+    <button class="mbtn ghost" id="btn-home">${rep.level ? (rep.level.isErrLevel ? '🔤 返回错字库' : '🗺️ 返回关卡地图') : '🏠 返回主页'}</button>
   </div>`;
   box.innerHTML = html;
-  $('#btn-again').onclick = () => rep.level ? startLevelGame(LevelMap.level(rep.level.grade, rep.level.index)) : startGame();
-  $('#btn-home').onclick = () => rep.level ? renderGradeMap(rep.level.grade) : show('menu');
+  $('#btn-again').onclick = () => {
+    if (!rep.level) { startGame(); return; }
+    if (rep.level.isErrLevel) startErrLevel();
+    else startLevelGame(LevelMap.level(rep.level.grade, rep.level.index));
+  };
+  $('#btn-home').onclick = () => {
+    if (!rep.level) { show('menu'); return; }
+    if (rep.level.isErrLevel) renderErrBank();
+    else renderGradeMap(rep.level.grade);
+  };
   const btnNext = $('#btn-next');
   if (btnNext && levelNext) btnNext.onclick = () => startLevelGame(levelNext);
 }
@@ -434,6 +447,79 @@ function bindBack(box) {
   box.querySelectorAll('[data-nav2]').forEach(b => b.onclick = () => show(b.dataset.nav2));
 }
 
+// ---------------- 错字库 ----------------
+function renderErrBank() {
+  const box = $('#errbank-body');
+  const status = $('#errbank-status');
+  const actions = $('#errbank-actions');
+  if (!box || !status) return;
+  show('errbank');
+  const active = ErrCharStore.activeCount();
+  const all = ErrCharStore.list();
+  const passedBatches = ErrCharStore.batches().filter(b => b.cleared).length;
+  const ready = active >= ErrCharStore.THRESHOLD;
+  const diff = Math.max(0, ErrCharStore.THRESHOLD - active);
+  $('#errbank-threshold').textContent = ErrCharStore.THRESHOLD;
+  status.textContent = '未清账错字 ' + active + ' / ' + ErrCharStore.THRESHOLD
+    + ' · 累计错字 ' + all.length + ' 个 · 已通过错字关 ' + passedBatches + ' 批';
+
+  actions.innerHTML =
+    `<button class="mbtn ${ready ? 'big' : ''}" id="btn-err-level" ${ready ? '' : 'disabled'}>🚀 挑战错字关${ready ? '（' + active + ' 个错字）' : '（还差 ' + diff + ' 个）'}</button>`
+    + (all.length ? '<button class="mbtn ghost" id="btn-err-clear">🗑 清空错字库</button>' : '')
+    + '<button class="mbtn ghost" data-nav="menu">返回</button>';
+  const btnLv = $('#btn-err-level');
+  if (btnLv) btnLv.onclick = startErrLevel;
+  const btnClr = $('#btn-err-clear');
+  if (btnClr) btnClr.onclick = () => {
+    if (confirm('确定清空错字库吗？所有错字记录与已通过批次历史都将删除，此操作不可恢复。')) {
+      ErrCharStore.clearAll();
+      renderErrBank();
+      renderWorldMap();
+    }
+  };
+
+  if (!all.length) {
+    box.innerHTML = '<p style="margin:16px 0;color:#888;">还没有错字记录。去「闯关地图」或「自由练习」拼读，拼错的字会自动记在这里。</p>';
+    return;
+  }
+  let html = '';
+  const pending = all.filter(c => !c.cleared);
+  const cleared = all.filter(c => c.cleared);
+  if (pending.length) {
+    html += '<h3 style="margin:14px 0 4px;">⏳ 待重考错字（' + pending.length + '）</h3>';
+    html += renderErrTable(pending, false);
+  }
+  if (cleared.length) {
+    html += '<h3 style="margin:14px 0 4px;">✅ 已清账错字（' + cleared.length + '）</h3>';
+    html += renderErrTable(cleared, true);
+  }
+  box.innerHTML = html;
+}
+
+function renderErrTable(list, dim) {
+  let html = '<table class="stat-table err-table"><tr><th>汉字</th><th>正确拼音</th><th>错几次</th><th>最近关卡</th><th>最近怎么错的</th><th>最近时间</th><th>详情</th></tr>';
+  list.forEach(c => {
+    const last = c.details[c.details.length - 1] || null;
+    const timeStr = last ? _fmtErrTime(last.time) : '—';
+    const lastErr = last ? `${last.level} · ${last.pos}错选「${last.wrongVal || '无'}」` : '—';
+    html += `<tr class="${dim ? 'err-row-done' : ''}">
+      <td class="err-char">${c.h}</td><td>${c.py}</td><td>${c.wrong}</td>
+      <td>${last ? last.level : '—'}</td><td class="err-how">${lastErr}</td><td>${timeStr}</td>
+      <td><details class="err-detail"><summary>展开</summary><div class="err-detail-body">
+        ${c.details.slice().reverse().map(d => `<div class="err-log-item">${_fmtErrTime(d.time, true)} · ${d.level} · ${d.pos}错选「${d.wrongVal || '无'}」</div>`).join('') || '<span class="cfg-hint">暂无详情</span>'}
+      </div></details></td>
+    </tr>`;
+  });
+  return html + '</table>';
+}
+
+function _fmtErrTime(ts, withDate) {
+  if (!ts) return '—';
+  const d = new Date(ts), p = n => String(n).padStart(2, '0');
+  const hm = p(d.getHours()) + ':' + p(d.getMinutes());
+  return withDate ? `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${hm}` : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+}
+
 // ---------------- 初始化 ----------------
 renderBankInfo();
 syncSubjectUI();
@@ -442,6 +528,7 @@ show('menu');
 // 只读调试/自动化入口，方便验证地图与关卡数据。
 window.__PYZ_API__ = {
   LevelMap, LevelStore, PinyinBank, PinyinQuest, SFX, TTS_MANIFEST, PLANT_TYPES, ZOMBIE_TYPES, pickRandomPlant,
+  ErrCharStore, startErrLevel,
   renderWorldMap, renderGradeMap, startLevelGame, renderSavePanel,
   getGame: () => window.gameInstance,
 };

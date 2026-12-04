@@ -10,6 +10,9 @@ function renderWorldMap() {
   if (!box) return;
   const positions = [[8, 78], [24, 64], [40, 50], [57, 37], [73, 24], [89, 13]];
   const summary = LevelStore.summary();
+  const errActive = ErrCharStore.activeCount();
+  const errPassed = ErrCharStore.batches().filter(b => b.cleared).length;
+  const errReady = errActive >= ErrCharStore.THRESHOLD;
   let totalPassed = summary.passed, total = 0, currentGrade = 1, foundCurrent = false;
   let html = '';
   for (let g = 1; g <= 6; g++) {
@@ -25,9 +28,18 @@ function renderWorldMap() {
       <b>${g}年级</b><small>${!unlocked ? '完成上学年后解锁' : p.passed + '/' + p.total + ' 关'}</small>
     </button>`;
   }
+  // 错字关节点：未清账错字满 20 点亮可挑战；已通过批次显示历史
+  html += `<button class="world-node ${errReady ? 'current' : 'none'}" data-err="1" style="left:5%;top:12%">
+    <span class="wn-flag">${errReady ? '🔤' : (errPassed ? '✓' : '🔤')}</span>
+    <b>错字关</b><small>${errReady ? `${errActive} 个错字待清账` : (errPassed ? `已通过 ${errPassed} 批` : `错字满 ${ErrCharStore.THRESHOLD} 开启`)}</small>
+  </button>`;
   box.innerHTML = html;
-  $('#map-total').textContent = '已过关 ' + totalPassed + ' / ' + total + ' 小关' + (summary.orphan ? '（另有' + summary.orphan + '条旧记录未计入）' : '');
-  box.querySelectorAll('.world-node').forEach(b => b.onclick = () => renderGradeMap(+b.dataset.grade));
+  $('#map-total').textContent = '已过关 ' + totalPassed + ' / ' + total + ' 小关' + (summary.orphan ? '（另有' + summary.orphan + '条旧记录未计入）' : '')
+    + ' · 错字 ' + errActive + '/' + ErrCharStore.THRESHOLD;
+  box.querySelectorAll('.world-node').forEach(b => b.onclick = () => {
+    if (b.dataset.err) startErrLevel();
+    else renderGradeMap(+b.dataset.grade);
+  });
   const runner = $('#world-runner');
   const [x, y] = positions[currentGrade - 1];
   runner.style.left = x + '%'; runner.style.top = (y + 10) + '%';
@@ -94,6 +106,38 @@ function startLevelGame(level) {
     duration: level.duration, level: level,
     onFinish: showResult,
     onQuit: () => renderGradeMap(level.grade),
+  });
+}
+
+/** 错字关：未清账错字满 20 个时，用错字库的字组一关，全部拼对后清账 */
+function startErrLevel() {
+  const batch = ErrCharStore.openBatch();
+  if (!batch) {
+    const active = ErrCharStore.activeCount();
+    alert(active === 0
+      ? '错字库还没有错字，先去拼读闯关，拼错的字会自动记入错字库。'
+      : `错字还差 ${ErrCharStore.THRESHOLD - active} 个（当前 ${active} 个），满 ${ErrCharStore.THRESHOLD} 个即可挑战错字关。`);
+    return;
+  }
+  show('game');
+  window.gameInstance = new EduGame($('#game-root'), {
+    mode: 'solo', subject: 'pinyin', grade: batch.grade,
+    zombieSpeedMul: 1, plantPowerMul: 1, answerMode: 'choice',
+    duration: Math.max(180, batch.chars.length * 15),
+    level: {
+      id: batch.id, grade: batch.grade, index: 0, name: batch.name,
+      chars: batch.chars, count: batch.chars.length, isErrLevel: true,
+    },
+    onFinish: (rep) => {
+      if (rep.win) {
+        try {
+          const n = ErrCharStore.clearBatch(batch.id);
+          console.log('错字关通过，清账 ' + n + ' 个错字');
+        } catch (e) { console.warn('错字清账失败（不影响游戏）', e); }
+      }
+      showResult(rep);
+    },
+    onQuit: () => renderWorldMap(),
   });
 }
 
